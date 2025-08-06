@@ -3,11 +3,11 @@ import os
 # Bot configuration
 BOT_TOKEN = "8246995526:AAGUCdWdMj8H76vwsSdFVpNb9u9UeTNRsTM"
 BOT_USERNAME = "isat800bot"
-ADMIN_USERNAME = "abduajbbor_ahmadjonov"
+ADMIN_USER_ID = "6496829456"  # Changed to user ID for more reliable admin checking
 
 # Referral settings
 REQUIRED_REFERRALS = 5
-PRIVATE_CHANNEL_LINK = "https://t.me/+YourPrivateLink"  # Replace with actual private channel link
+PRIVATE_CHANNEL_LINK = "https://t.me/+SAT_IELTS_REWARD_LINK"  # SAT IELTS private channel link - to be updated with actual link
 
 # Mandatory channel settings
 MANDATORY_CHANNEL_ID = "@isat800"  # Channel username or ID
