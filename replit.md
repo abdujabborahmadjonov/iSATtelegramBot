@@ -54,7 +54,8 @@ Preferred communication style: Simple, everyday language.
 - **Dedicated Admin Command**: `/admin` command provides quick access to admin panel
 - **Channel Subscription Enforcement**: Mandatory subscription to @isat800 channel before bot access
 - **Updated Admin User**: Changed admin to user ID 6496829456 for reliable identification
-- **Private Channel Setup**: Configured for SAT IELTS reward channel (link pending channel details)
+- **Private Channel Integration**: Connected to "IELTS | SAT with ABDUJABBOR" private channel with dynamic one-time invite links
+- **One-Time Invite System**: Each winner receives a fresh, single-use invite link to prevent sharing
 
 ### Configuration Management
 - **Centralized Config**: All bot settings, messages, and thresholds in single config file
