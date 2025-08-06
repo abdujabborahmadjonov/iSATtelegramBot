@@ -11,6 +11,26 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+async def check_channel_subscription(context: ContextTypes.DEFAULT_TYPE, user_id: str) -> bool:
+    """Check if user is subscribed to mandatory channel"""
+    try:
+        member = await context.bot.get_chat_member(chat_id=MANDATORY_CHANNEL_ID, user_id=int(user_id))
+        return member.status in ['member', 'administrator', 'creator']
+    except Exception as e:
+        logger.error(f"Error checking channel subscription for {user_id}: {e}")
+        # If we can't check, allow access (fallback)
+        return True
+
+def get_channel_subscription_keyboard():
+    """Create keyboard for channel subscription"""
+    keyboard = [
+        [
+            InlineKeyboardButton("📢 Join Channel", url=MANDATORY_CHANNEL_LINK),
+            InlineKeyboardButton("✅ Check Subscription", callback_data="check_subscription")
+        ]
+    ]
+    return InlineKeyboardMarkup(keyboard)
+
 def get_main_keyboard():
     """Create main inline keyboard with buttons"""
     keyboard = [
@@ -51,6 +71,18 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = str(user.id)
     
     logger.info(f"Start command from user {user_id}, args: {context.args}")
+    
+    # Skip channel check for admin
+    if user.username != ADMIN_USERNAME:
+        # Check if user is subscribed to mandatory channel
+        is_subscribed = await check_channel_subscription(context, user_id)
+        if not is_subscribed:
+            keyboard = get_channel_subscription_keyboard()
+            await update.message.reply_text(
+                MANDATORY_CHANNEL_MESSAGE.format(channel_link=MANDATORY_CHANNEL_LINK),
+                reply_markup=keyboard
+            )
+            return
     
     # Check if user is admin requesting database clear
     if user.username == ADMIN_USERNAME and context.args and context.args[0] == "clear_db":
@@ -243,6 +275,36 @@ Commands:
     
     await update.message.reply_text(stats_message)
 
+async def admin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Dedicated admin command"""
+    if not update or not update.effective_user or not update.message:
+        return
+        
+    user = update.effective_user
+    
+    if user.username != ADMIN_USERNAME:
+        await update.message.reply_text("❌ This command is only available for admins.")
+        return
+    
+    stats = db.get_statistics()
+    keyboard = get_admin_keyboard()
+    
+    admin_message = f"""
+🔧 Admin Panel
+
+Welcome back, {user.first_name}!
+
+📊 Quick Stats:
+👥 Total Users: {stats['total_users']}
+🎁 Rewarded: {stats['rewarded_users']}
+🔗 Total Referrals: {stats['total_referrals']}
+💯 Success Rate: {stats['success_rate']:.1f}%
+
+Use the buttons below to manage your bot:
+    """
+    
+    await update.message.reply_text(admin_message, reply_markup=keyboard)
+
 async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Handle inline button callbacks"""
     if not update.callback_query:
@@ -418,6 +480,21 @@ Good luck! 🍀
         message = "🔧 Admin Panel\n\nChoose an option from the buttons below:"
         keyboard = get_admin_keyboard()
         await query.edit_message_text(message, reply_markup=keyboard)
+        
+    elif data == "check_subscription":
+        # Check if user is now subscribed to mandatory channel
+        is_subscribed = await check_channel_subscription(context, user_id)
+        if is_subscribed:
+            # User is subscribed, allow them to continue
+            message = "✅ Great! You're now subscribed to our channel.\n\nSend /start to begin using the bot!"
+            await query.edit_message_text(message)
+        else:
+            # Still not subscribed
+            keyboard = get_channel_subscription_keyboard()
+            await query.edit_message_text(
+                NOT_SUBSCRIBED_MESSAGE.format(channel_link=MANDATORY_CHANNEL_LINK),
+                reply_markup=keyboard
+            )
 
 async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
     """Handle errors"""

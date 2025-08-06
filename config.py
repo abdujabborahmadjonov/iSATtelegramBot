@@ -9,6 +9,10 @@ ADMIN_USERNAME = "abduajbbor_ahmadjonov"
 REQUIRED_REFERRALS = 5
 PRIVATE_CHANNEL_LINK = "https://t.me/+YourPrivateLink"  # Replace with actual private channel link
 
+# Mandatory channel settings
+MANDATORY_CHANNEL_ID = "@isat800"  # Channel username or ID
+MANDATORY_CHANNEL_LINK = "https://t.me/isat800"
+
 # Database file
 DATABASE_FILE = "referral_data.json"
 
@@ -58,6 +62,22 @@ Total referrals: {current}/{required}
 {remaining_text}
 
 Keep sharing your link to reach the goal! 🚀
+"""
+
+MANDATORY_CHANNEL_MESSAGE = """
+📢 Please join our main channel first!
+
+To use this bot, you must subscribe to our channel:
+👉 {channel_link}
+
+After joining, send /start again to continue.
+"""
+
+NOT_SUBSCRIBED_MESSAGE = """
+❌ You must join our channel to use this bot!
+
+Please join: {channel_link}
+Then send /start again.
 """
 
 PROGRESS_MESSAGE = """
