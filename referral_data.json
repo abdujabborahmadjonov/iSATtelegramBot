@@ -1,0 +1,22 @@
+{
+  "users": {
+    "12345": {
+      "referrals": 1,
+      "referred_by": null,
+      "rewarded": false
+    },
+    "67890": {
+      "referrals": 0,
+      "referred_by": "12345",
+      "rewarded": false
+    },
+    "6496829456": {
+      "referrals": 0,
+      "referred_by": null,
+      "rewarded": false
+    }
+  },
+  "referral_relationships": {
+    "67890": "12345"
+  }
+}
