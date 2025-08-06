@@ -2,7 +2,15 @@
 
 ## Overview
 
-A Telegram bot that implements a referral system where users earn rewards by inviting friends. Users receive a unique referral link and need to achieve a specified number of successful referrals to unlock access to a private channel. The bot tracks referral relationships, prevents self-referrals and duplicate referrals, and provides progress tracking for users.
+A Telegram bot that implements a referral system where users earn rewards by inviting friends. Users receive a unique referral link and need to achieve a specified number of successful referrals to unlock access to a private channel. The bot features an interactive interface with inline buttons, comprehensive admin panel, real-time referral notifications, and robust tracking that prevents cheating attempts.
+
+## Recent Changes (August 6, 2025)
+
+- **Added Inline Button Interface**: Users now interact through three main buttons (Status, Get Referral Link, Help) for improved UX
+- **Enhanced Referral Notifications**: When someone joins through a referral link, both the new user and referrer receive immediate notifications
+- **Comprehensive Admin Panel**: Admins can view statistics, clear database, see user lists, and manage the system through intuitive buttons
+- **Improved Welcome Messages**: New users are clearly informed when they've been invited by someone vs. joining independently
+- **Real-time Status Updates**: All interactions update dynamically without requiring command re-entry
 
 ## User Preferences
 

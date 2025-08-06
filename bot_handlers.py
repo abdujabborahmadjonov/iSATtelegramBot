@@ -1,6 +1,6 @@
 import logging
-from telegram import Update
-from telegram.ext import ContextTypes
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram.ext import ContextTypes, CallbackQueryHandler
 from database import db
 from config import *
 
@@ -10,6 +10,33 @@ logging.basicConfig(
     level=logging.INFO
 )
 logger = logging.getLogger(__name__)
+
+def get_main_keyboard():
+    """Create main inline keyboard with buttons"""
+    keyboard = [
+        [
+            InlineKeyboardButton("📊 Status", callback_data="status"),
+            InlineKeyboardButton("🔗 Get Referral Link", callback_data="referral_link")
+        ],
+        [
+            InlineKeyboardButton("❓ Help", callback_data="help")
+        ]
+    ]
+    return InlineKeyboardMarkup(keyboard)
+
+def get_admin_keyboard():
+    """Create admin inline keyboard with admin controls"""
+    keyboard = [
+        [
+            InlineKeyboardButton("📊 Admin Stats", callback_data="admin_stats"),
+            InlineKeyboardButton("🗑️ Clear Database", callback_data="clear_db")
+        ],
+        [
+            InlineKeyboardButton("👥 User List", callback_data="user_list"),
+            InlineKeyboardButton("🔄 Refresh", callback_data="admin_refresh")
+        ]
+    ]
+    return InlineKeyboardMarkup(keyboard)
 
 async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Handle /start command with optional referral parameter"""
@@ -39,22 +66,23 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     # Check if user already exists
     if db.user_exists(user_id):
         logger.info(f"Existing user {user_id} accessing bot")
-        # Existing user - show progress (don't process referral again)
+        # Existing user - show welcome back message with buttons
         current_referrals = db.get_referral_count(user_id)
-        remaining = max(0, REQUIRED_REFERRALS - current_referrals)
         
         if db.is_user_rewarded(user_id):
-            message = f"🎊 You've already unlocked the private channel!\n\nYour referrals: {current_referrals}/{REQUIRED_REFERRALS}\n\nPrivate channel: {PRIVATE_CHANNEL_LINK}"
+            message = f"🎊 Welcome back! You've unlocked the private channel!\n\nYour referrals: {current_referrals}/{REQUIRED_REFERRALS}\n\nPrivate channel: {PRIVATE_CHANNEL_LINK}"
         else:
-            message = PROGRESS_MESSAGE.format(
-                current=current_referrals,
-                required=REQUIRED_REFERRALS,
-                remaining=remaining,
-                bot_username=BOT_USERNAME,
-                user_id=user_id
-            )
+            remaining = max(0, REQUIRED_REFERRALS - current_referrals)
+            message = f"👋 Welcome back!\n\nYour progress: {current_referrals}/{REQUIRED_REFERRALS} referrals\nRemaining: {remaining}\n\nUse the buttons below to navigate:"
         
-        await update.message.reply_text(message)
+        # Show admin panel for admin users
+        if user.username == ADMIN_USERNAME:
+            keyboard = get_admin_keyboard()
+            message += "\n\n🔧 Admin panel available!"
+        else:
+            keyboard = get_main_keyboard()
+        
+        await update.message.reply_text(message, reply_markup=keyboard)
         return
     
     # New user - attempt to add with referral
@@ -71,14 +99,28 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     # Welcome new user
     current_referrals = db.get_referral_count(user_id)
-    message = WELCOME_MESSAGE.format(
-        bot_username=BOT_USERNAME,
-        user_id=user_id,
-        required=REQUIRED_REFERRALS,
-        current=current_referrals
-    )
     
-    await update.message.reply_text(message)
+    # Check if user was invited by someone
+    if referrer_id and success:
+        # User was successfully referred
+        welcome_msg = INVITED_BY_MESSAGE + "\n\n" + WELCOME_MESSAGE.format(
+            bot_username=BOT_USERNAME,
+            user_id=user_id,
+            required=REQUIRED_REFERRALS,
+            current=current_referrals
+        )
+    else:
+        # Regular new user
+        welcome_msg = WELCOME_MESSAGE.format(
+            bot_username=BOT_USERNAME,
+            user_id=user_id,
+            required=REQUIRED_REFERRALS,
+            current=current_referrals
+        )
+    
+    # Add buttons
+    keyboard = get_main_keyboard()
+    await update.message.reply_text(welcome_msg, reply_markup=keyboard)
     
     # If this was a successful referral, notify the referrer
     if referrer_id and success:
@@ -100,16 +142,18 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         else:
             # Notify referrer of successful referral
             remaining = max(0, REQUIRED_REFERRALS - referrer_referrals)
-            success_msg = REFERRAL_SUCCESS_MESSAGE.format(
+            remaining_text = f"Only {remaining} more referrals needed!" if remaining > 0 else "Goal reached! 🎉"
+            
+            notification_msg = REFERRAL_NOTIFICATION.format(
                 current=referrer_referrals,
                 required=REQUIRED_REFERRALS,
-                remaining=remaining
+                remaining_text=remaining_text
             )
             try:
-                await context.bot.send_message(chat_id=referrer_id, text=success_msg)
-                logger.info(f"Sent referral success message to {referrer_id}")
+                await context.bot.send_message(chat_id=referrer_id, text=notification_msg)
+                logger.info(f"Sent referral notification to {referrer_id}")
             except Exception as e:
-                logger.error(f"Failed to send referral success message to {referrer_id}: {e}")
+                logger.error(f"Failed to send referral notification to {referrer_id}: {e}")
 
 async def progress_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Show user's referral progress"""
@@ -194,6 +238,117 @@ Commands:
     """
     
     await update.message.reply_text(stats_message)
+
+async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Handle inline button callbacks"""
+    if not update.callback_query:
+        return
+        
+    query = update.callback_query
+    await query.answer()
+    
+    user = query.from_user
+    user_id = str(user.id)
+    data = query.data
+    
+    logger.info(f"Button callback from user {user_id}: {data}")
+    
+    if data == "status":
+        # Show user status
+        if not db.user_exists(user_id):
+            await query.edit_message_text("❌ You need to /start the bot first!")
+            return
+            
+        current_referrals = db.get_referral_count(user_id)
+        remaining = max(0, REQUIRED_REFERRALS - current_referrals)
+        
+        if db.is_user_rewarded(user_id):
+            message = f"🎊 Status: Rewarded!\n\nReferrals: {current_referrals}/{REQUIRED_REFERRALS}\nPrivate channel: {PRIVATE_CHANNEL_LINK}"
+        else:
+            message = f"📊 Your Status\n\nReferrals: {current_referrals}/{REQUIRED_REFERRALS}\nRemaining: {remaining}\n\nKeep sharing to unlock rewards!"
+            
+        keyboard = get_main_keyboard()
+        await query.edit_message_text(message, reply_markup=keyboard)
+        
+    elif data == "referral_link":
+        # Show referral link
+        referral_link = f"https://t.me/{BOT_USERNAME}?start={user_id}"
+        message = f"🔗 Your Referral Link:\n\n{referral_link}\n\nShare this link with friends to earn referrals!"
+        
+        keyboard = get_main_keyboard()
+        await query.edit_message_text(message, reply_markup=keyboard)
+        
+    elif data == "help":
+        # Show help
+        help_text = f"""
+❓ Help & Instructions
+
+🎯 Goal: Get {REQUIRED_REFERRALS} people to join using your referral link
+
+📋 How it works:
+1. Get your referral link using the button above
+2. Share it with friends
+3. When they join, you get credit
+4. Reach {REQUIRED_REFERRALS} referrals to unlock private channel access
+
+📊 Use 'Status' to check your progress
+🔗 Use 'Get Referral Link' to share with others
+
+Good luck! 🍀
+        """
+        
+        keyboard = get_main_keyboard()
+        await query.edit_message_text(help_text, reply_markup=keyboard)
+        
+    # Admin panel callbacks
+    elif data == "admin_stats" and user.username == ADMIN_USERNAME:
+        all_users = db.get_all_users()
+        total_users = len(all_users)
+        rewarded_users = sum(1 for user_data in all_users.values() if user_data["rewarded"])
+        total_referrals = sum(user_data["referrals"] for user_data in all_users.values())
+        
+        stats_message = f"""
+📊 Admin Statistics
+
+👥 Total Users: {total_users}
+🎁 Rewarded Users: {rewarded_users}
+🔗 Total Referrals: {total_referrals}
+💯 Success Rate: {(rewarded_users/total_users*100) if total_users > 0 else 0:.1f}%
+
+🕐 Last Updated: Just now
+        """
+        
+        keyboard = get_admin_keyboard()
+        await query.edit_message_text(stats_message, reply_markup=keyboard)
+        
+    elif data == "clear_db" and user.username == ADMIN_USERNAME:
+        db.clear_database()
+        message = "✅ Database cleared successfully!\n\nAll user data and referrals have been reset."
+        
+        keyboard = get_admin_keyboard()
+        await query.edit_message_text(message, reply_markup=keyboard)
+        
+    elif data == "user_list" and user.username == ADMIN_USERNAME:
+        all_users = db.get_all_users()
+        if not all_users:
+            message = "📝 User List\n\nNo users in database."
+        else:
+            user_list = []
+            for uid, data in list(all_users.items())[:10]:  # Show first 10 users
+                status = "🎁" if data["rewarded"] else "⏳"
+                user_list.append(f"{status} ID: {uid} | Refs: {data['referrals']}")
+            
+            message = f"📝 User List (Top 10)\n\n" + "\n".join(user_list)
+            if len(all_users) > 10:
+                message += f"\n\n... and {len(all_users) - 10} more users"
+                
+        keyboard = get_admin_keyboard()
+        await query.edit_message_text(message, reply_markup=keyboard)
+        
+    elif data == "admin_refresh" and user.username == ADMIN_USERNAME:
+        message = "🔧 Admin Panel\n\nChoose an option from the buttons below:"
+        keyboard = get_admin_keyboard()
+        await query.edit_message_text(message, reply_markup=keyboard)
 
 async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
     """Handle errors"""

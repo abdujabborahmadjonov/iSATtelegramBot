@@ -45,6 +45,21 @@ ALREADY_REFERRED_MESSAGE = """
 ❌ This user has already been referred or is trying to refer themselves.
 """
 
+INVITED_BY_MESSAGE = """
+🎉 Welcome! You were invited by someone to join our referral bot!
+
+You're now part of our community. Start sharing your own referral link to earn rewards!
+"""
+
+REFERRAL_NOTIFICATION = """
+🎉 Great news! Someone just joined using your referral link!
+
+Total referrals: {current}/{required}
+{remaining_text}
+
+Keep sharing your link to reach the goal! 🚀
+"""
+
 PROGRESS_MESSAGE = """
 📊 Your Referral Progress:
 
