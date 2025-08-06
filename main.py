@@ -1,10 +1,11 @@
 import logging
-from telegram.ext import Application, CommandHandler, MessageHandler, filters
+from telegram.ext import Application, CommandHandler, MessageHandler, filters, CallbackQueryHandler
 from bot_handlers import (
     start_command,
     progress_command,
     help_command,
     admin_stats_command,
+    button_callback,
     error_handler
 )
 from config import BOT_TOKEN
@@ -26,6 +27,9 @@ def main():
     application.add_handler(CommandHandler("progress", progress_command))
     application.add_handler(CommandHandler("help", help_command))
     application.add_handler(CommandHandler("admin_stats", admin_stats_command))
+    
+    # Add callback query handler for inline buttons
+    application.add_handler(CallbackQueryHandler(button_callback))
     
     # Add error handler
     application.add_error_handler(error_handler)
