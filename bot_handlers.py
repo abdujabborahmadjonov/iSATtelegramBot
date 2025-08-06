@@ -28,11 +28,15 @@ def get_admin_keyboard():
     """Create admin inline keyboard with admin controls"""
     keyboard = [
         [
-            InlineKeyboardButton("📊 Admin Stats", callback_data="admin_stats"),
-            InlineKeyboardButton("🗑️ Clear Database", callback_data="clear_db")
+            InlineKeyboardButton("📊 Statistics", callback_data="admin_stats"),
+            InlineKeyboardButton("👥 Recent Users", callback_data="recent_users")
         ],
         [
-            InlineKeyboardButton("👥 User List", callback_data="user_list"),
+            InlineKeyboardButton("🏆 Top Referrers", callback_data="top_referrers"),
+            InlineKeyboardButton("🔗 Referral Tree", callback_data="referral_tree")
+        ],
+        [
+            InlineKeyboardButton("🗑️ Clear Database", callback_data="clear_db"),
             InlineKeyboardButton("🔄 Refresh", callback_data="admin_refresh")
         ]
     ]
@@ -302,24 +306,104 @@ Good luck! 🍀
         
     # Admin panel callbacks
     elif data == "admin_stats" and user.username == ADMIN_USERNAME:
-        all_users = db.get_all_users()
-        total_users = len(all_users)
-        rewarded_users = sum(1 for user_data in all_users.values() if user_data["rewarded"])
-        total_referrals = sum(user_data["referrals"] for user_data in all_users.values())
+        stats = db.get_statistics()
         
         stats_message = f"""
-📊 Admin Statistics
+📊 Comprehensive Statistics
 
-👥 Total Users: {total_users}
-🎁 Rewarded Users: {rewarded_users}
-🔗 Total Referrals: {total_referrals}
-💯 Success Rate: {(rewarded_users/total_users*100) if total_users > 0 else 0:.1f}%
+👥 Total Users: {stats['total_users']}
+🎁 Rewarded Users: {stats['rewarded_users']}
+🔗 Total Referrals: {stats['total_referrals']}
+📈 Average Referrals/User: {stats['avg_referrals']:.1f}
+💯 Success Rate: {stats['success_rate']:.1f}%
 
-🕐 Last Updated: Just now
+📊 User Breakdown:
+└ 🔗 Referred Users: {stats['referred_users']}
+└ 🚪 Direct Joins: {stats['direct_joins']}
+
+🕐 Updated: Just now
         """
         
         keyboard = get_admin_keyboard()
         await query.edit_message_text(stats_message, reply_markup=keyboard)
+        
+    elif data == "recent_users" and user.username == ADMIN_USERNAME:
+        recent_users = db.get_recent_users(10)
+        
+        if not recent_users:
+            message = "👥 Recent Users\n\nNo users found in database."
+        else:
+            user_lines = []
+            for i, user_data in enumerate(recent_users, 1):
+                status = "🎁" if user_data["rewarded"] else "⏳"
+                referred_by = user_data["referred_by"]
+                if referred_by == "Direct join":
+                    ref_text = "🚪 Direct"
+                else:
+                    ref_text = f"🔗 By {referred_by[-6:]}"  # Show last 6 digits
+                
+                user_lines.append(f"{status} {i}. ID: ...{user_data['user_id'][-6:]} | Refs: {user_data['referrals']} | {ref_text}")
+            
+            message = f"👥 Recent Users (Last 10)\n\n" + "\n".join(user_lines)
+            
+        keyboard = get_admin_keyboard()
+        await query.edit_message_text(message, reply_markup=keyboard)
+        
+    elif data == "top_referrers" and user.username == ADMIN_USERNAME:
+        top_referrers = db.get_top_referrers(10)
+        
+        if not top_referrers:
+            message = "🏆 Top Referrers\n\nNo users with referrals yet."
+        else:
+            referrer_lines = []
+            for i, user_data in enumerate(top_referrers, 1):
+                status = "🎁" if user_data["rewarded"] else "⏳"
+                medal = "🥇" if i == 1 else "🥈" if i == 2 else "🥉" if i == 3 else f"{i}."
+                
+                referrer_lines.append(f"{medal} {status} ID: ...{user_data['user_id'][-6:]} | {user_data['referrals']} referrals")
+            
+            message = f"🏆 Top Referrers\n\n" + "\n".join(referrer_lines)
+            
+        keyboard = get_admin_keyboard()
+        await query.edit_message_text(message, reply_markup=keyboard)
+        
+    elif data == "referral_tree" and user.username == ADMIN_USERNAME:
+        all_users = db.get_all_users()
+        
+        # Find users with most complex referral trees
+        tree_info = []
+        for user_id in all_users.keys():
+            chain = db.get_referral_chain(user_id)
+            if len(chain) > 1:  # Has referral relationship
+                tree_info.append({
+                    "user_id": user_id,
+                    "chain_length": len(chain),
+                    "referrer": chain[-1] if len(chain) > 1 else None
+                })
+        
+        if not tree_info:
+            message = "🔗 Referral Tree\n\nNo referral relationships found."
+        else:
+            # Group by referrer
+            referrer_groups = {}
+            for info in tree_info:
+                referrer = info["referrer"]
+                if referrer not in referrer_groups:
+                    referrer_groups[referrer] = []
+                referrer_groups[referrer].append(info["user_id"])
+            
+            tree_lines = []
+            for referrer, referred_users in list(referrer_groups.items())[:5]:  # Show top 5 referrers
+                tree_lines.append(f"🌳 ...{referrer[-6:]} → {len(referred_users)} users")
+                for user in referred_users[:3]:  # Show first 3 referred users
+                    tree_lines.append(f"    └ ...{user[-6:]}")
+                if len(referred_users) > 3:
+                    tree_lines.append(f"    └ ... and {len(referred_users) - 3} more")
+            
+            message = f"🔗 Referral Tree (Top 5)\n\n" + "\n".join(tree_lines)
+            
+        keyboard = get_admin_keyboard()
+        await query.edit_message_text(message, reply_markup=keyboard)
         
     elif data == "clear_db" and user.username == ADMIN_USERNAME:
         db.clear_database()
@@ -328,22 +412,7 @@ Good luck! 🍀
         keyboard = get_admin_keyboard()
         await query.edit_message_text(message, reply_markup=keyboard)
         
-    elif data == "user_list" and user.username == ADMIN_USERNAME:
-        all_users = db.get_all_users()
-        if not all_users:
-            message = "📝 User List\n\nNo users in database."
-        else:
-            user_list = []
-            for uid, data in list(all_users.items())[:10]:  # Show first 10 users
-                status = "🎁" if data["rewarded"] else "⏳"
-                user_list.append(f"{status} ID: {uid} | Refs: {data['referrals']}")
-            
-            message = f"📝 User List (Top 10)\n\n" + "\n".join(user_list)
-            if len(all_users) > 10:
-                message += f"\n\n... and {len(all_users) - 10} more users"
-                
-        keyboard = get_admin_keyboard()
-        await query.edit_message_text(message, reply_markup=keyboard)
+
         
     elif data == "admin_refresh" and user.username == ADMIN_USERNAME:
         message = "🔧 Admin Panel\n\nChoose an option from the buttons below:"
