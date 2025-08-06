@@ -7,7 +7,7 @@ ADMIN_USER_ID = "6496829456"  # Changed to user ID for more reliable admin check
 
 # Referral settings
 REQUIRED_REFERRALS = 5
-PRIVATE_CHANNEL_LINK = "https://t.me/+SAT_IELTS_REWARD_LINK"  # SAT IELTS private channel link - to be updated with actual link
+PRIVATE_CHANNEL_LINK = "https://t.me/+JvVrFbdK5RE5OTgy"  # One-time invite link to IELTS | SAT with ABDUJABBOR private channel
 
 # Mandatory channel settings
 MANDATORY_CHANNEL_ID = "@isat800"  # Channel username or ID

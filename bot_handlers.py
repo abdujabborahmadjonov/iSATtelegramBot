@@ -4,6 +4,27 @@ from telegram.ext import ContextTypes, CallbackQueryHandler
 from database import db
 from config import *
 
+async def create_winner_invite_link(context: ContextTypes.DEFAULT_TYPE) -> str:
+    """Create a fresh one-time invite link for each winner"""
+    try:
+        channel_id = -1002042520416  # Private IELTS SAT channel ID
+        
+        # Create a fresh one-time invite link for this specific winner
+        invite_link = await context.bot.create_chat_invite_link(
+            chat_id=channel_id,
+            member_limit=1,  # One person only
+            creates_join_request=False,
+            name=f"Referral Reward - Winner Access"
+        )
+        
+        logger.info(f"Created fresh invite link: {invite_link.invite_link}")
+        return invite_link.invite_link
+        
+    except Exception as e:
+        logger.error(f"Failed to create winner invite link: {e}")
+        # Return the default link as fallback
+        return PRIVATE_CHANNEL_LINK
+
 # Set up logging
 logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
@@ -166,13 +187,17 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if referrer_referrals >= REQUIRED_REFERRALS and not db.is_user_rewarded(referrer_id):
             # Referrer reached the goal!
             db.mark_user_rewarded(referrer_id)
+            
+            # Create a fresh one-time invite link for this winner
+            fresh_invite = await create_winner_invite_link(context)
+            
             reward_msg = REWARD_MESSAGE.format(
                 required=REQUIRED_REFERRALS,
-                channel_link=PRIVATE_CHANNEL_LINK
+                channel_link=fresh_invite
             )
             try:
                 await context.bot.send_message(chat_id=referrer_id, text=reward_msg)
-                logger.info(f"Sent reward message to {referrer_id}")
+                logger.info(f"Sent reward message with fresh invite link to {referrer_id}")
             except Exception as e:
                 logger.error(f"Failed to send reward message to {referrer_id}: {e}")
         else:
@@ -207,7 +232,9 @@ async def progress_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     remaining = max(0, REQUIRED_REFERRALS - current_referrals)
     
     if db.is_user_rewarded(user_id):
-        message = f"🎊 You've already unlocked the private channel!\n\nYour referrals: {current_referrals}/{REQUIRED_REFERRALS}\n\nPrivate channel: {PRIVATE_CHANNEL_LINK}"
+        # Create a fresh invite link for rewarded users checking their progress
+        fresh_invite = await create_winner_invite_link(context)
+        message = f"🎊 You've already unlocked the private channel!\n\nYour referrals: {current_referrals}/{REQUIRED_REFERRALS}\n\nPrivate channel: {fresh_invite}"
     else:
         message = PROGRESS_MESSAGE.format(
             current=current_referrals,
@@ -329,7 +356,9 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         remaining = max(0, REQUIRED_REFERRALS - current_referrals)
         
         if db.is_user_rewarded(user_id):
-            message = f"🎊 Status: Rewarded!\n\nReferrals: {current_referrals}/{REQUIRED_REFERRALS}\nPrivate channel: {PRIVATE_CHANNEL_LINK}"
+            # Create fresh invite link for rewarded users
+            fresh_invite = await create_winner_invite_link(context)
+            message = f"🎊 Status: Rewarded!\n\nReferrals: {current_referrals}/{REQUIRED_REFERRALS}\nPrivate channel: {fresh_invite}"
         else:
             message = f"📊 Your Status\n\nReferrals: {current_referrals}/{REQUIRED_REFERRALS}\nRemaining: {remaining}\n\nKeep sharing to unlock rewards!"
             
