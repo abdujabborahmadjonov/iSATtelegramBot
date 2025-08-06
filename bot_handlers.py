@@ -73,7 +73,7 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     logger.info(f"Start command from user {user_id}, args: {context.args}")
     
     # Skip channel check for admin
-    if user.username != ADMIN_USERNAME:
+    if user_id != ADMIN_USER_ID:
         # Check if user is subscribed to mandatory channel
         is_subscribed = await check_channel_subscription(context, user_id)
         if not is_subscribed:
@@ -85,7 +85,7 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
             return
     
     # Check if user is admin requesting database clear
-    if user.username == ADMIN_USERNAME and context.args and context.args[0] == "clear_db":
+    if user_id == ADMIN_USER_ID and context.args and context.args[0] == "clear_db":
         db.clear_database()
         await update.message.reply_text("✅ Database cleared successfully!")
         return
@@ -112,7 +112,7 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
             message = f"👋 Welcome back!\n\nYour progress: {current_referrals}/{REQUIRED_REFERRALS} referrals\nRemaining: {remaining}\n\nUse the buttons below to navigate:"
         
         # Show admin panel for admin users
-        if user.username == ADMIN_USERNAME:
+        if user_id == ADMIN_USER_ID:
             keyboard = get_admin_keyboard()
             message += "\n\n🔧 Admin panel available!"
         else:
@@ -252,7 +252,7 @@ async def admin_stats_command(update: Update, context: ContextTypes.DEFAULT_TYPE
         
     user = update.effective_user
     
-    if user.username != ADMIN_USERNAME:
+    if str(user.id) != ADMIN_USER_ID:
         await update.message.reply_text("❌ This command is only available for admins.")
         return
     
@@ -282,7 +282,7 @@ async def admin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         
     user = update.effective_user
     
-    if user.username != ADMIN_USERNAME:
+    if str(user.id) != ADMIN_USER_ID:
         await update.message.reply_text("❌ This command is only available for admins.")
         return
     
@@ -367,7 +367,7 @@ Good luck! 🍀
         await query.edit_message_text(help_text, reply_markup=keyboard)
         
     # Admin panel callbacks
-    elif data == "admin_stats" and user.username == ADMIN_USERNAME:
+    elif data == "admin_stats" and user_id == ADMIN_USER_ID:
         stats = db.get_statistics()
         
         stats_message = f"""
@@ -389,7 +389,7 @@ Good luck! 🍀
         keyboard = get_admin_keyboard()
         await query.edit_message_text(stats_message, reply_markup=keyboard)
         
-    elif data == "recent_users" and user.username == ADMIN_USERNAME:
+    elif data == "recent_users" and user_id == ADMIN_USER_ID:
         recent_users = db.get_recent_users(10)
         
         if not recent_users:
@@ -411,7 +411,7 @@ Good luck! 🍀
         keyboard = get_admin_keyboard()
         await query.edit_message_text(message, reply_markup=keyboard)
         
-    elif data == "top_referrers" and user.username == ADMIN_USERNAME:
+    elif data == "top_referrers" and user_id == ADMIN_USER_ID:
         top_referrers = db.get_top_referrers(10)
         
         if not top_referrers:
@@ -429,7 +429,7 @@ Good luck! 🍀
         keyboard = get_admin_keyboard()
         await query.edit_message_text(message, reply_markup=keyboard)
         
-    elif data == "referral_tree" and user.username == ADMIN_USERNAME:
+    elif data == "referral_tree" and user_id == ADMIN_USER_ID:
         all_users = db.get_all_users()
         
         # Find users with most complex referral trees
@@ -467,7 +467,7 @@ Good luck! 🍀
         keyboard = get_admin_keyboard()
         await query.edit_message_text(message, reply_markup=keyboard)
         
-    elif data == "clear_db" and user.username == ADMIN_USERNAME:
+    elif data == "clear_db" and user_id == ADMIN_USER_ID:
         db.clear_database()
         message = "✅ Database cleared successfully!\n\nAll user data and referrals have been reset."
         
@@ -476,7 +476,7 @@ Good luck! 🍀
         
 
         
-    elif data == "admin_refresh" and user.username == ADMIN_USERNAME:
+    elif data == "admin_refresh" and user_id == ADMIN_USER_ID:
         message = "🔧 Admin Panel\n\nChoose an option from the buttons below:"
         keyboard = get_admin_keyboard()
         await query.edit_message_text(message, reply_markup=keyboard)

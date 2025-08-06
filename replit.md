@@ -53,6 +53,8 @@ Preferred communication style: Simple, everyday language.
 - **Statistics Dashboard**: Admin access to referral statistics and user data
 - **Dedicated Admin Command**: `/admin` command provides quick access to admin panel
 - **Channel Subscription Enforcement**: Mandatory subscription to @isat800 channel before bot access
+- **Updated Admin User**: Changed admin to user ID 6496829456 for reliable identification
+- **Private Channel Setup**: Configured for SAT IELTS reward channel (link pending channel details)
 
 ### Configuration Management
 - **Centralized Config**: All bot settings, messages, and thresholds in single config file
