@@ -8,9 +8,18 @@ A Telegram bot that implements a referral system where users earn rewards by inv
 
 - **Added Inline Button Interface**: Users now interact through three main buttons (Status, Get Referral Link, Help) for improved UX
 - **Enhanced Referral Notifications**: When someone joins through a referral link, both the new user and referrer receive immediate notifications
-- **Comprehensive Admin Panel**: Admins can view statistics, clear database, see user lists, and manage the system through intuitive buttons
+- **Comprehensive Admin Panel**: Complete admin dashboard with 6 specialized functions
 - **Improved Welcome Messages**: New users are clearly informed when they've been invited by someone vs. joining independently
 - **Real-time Status Updates**: All interactions update dynamically without requiring command re-entry
+
+### Enhanced Admin Panel Features
+
+- **📊 Statistics**: Comprehensive metrics including success rates, user breakdowns, and averages
+- **👥 Recent Users**: Last 10 users with their referral sources and status
+- **🏆 Top Referrers**: Leaderboard showing most successful referrers with medals
+- **🔗 Referral Tree**: Visual representation of referral relationships and chains
+- **🗑️ Clear Database**: One-click database reset functionality
+- **🔄 Refresh**: Return to main admin menu
 
 ## User Preferences
 

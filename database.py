@@ -107,6 +107,83 @@ class ReferralDatabase:
     def get_all_users(self) -> Dict:
         """Get all users data (for admin purposes)"""
         return self.data["users"]
+    
+    def get_recent_users(self, limit: int = 10) -> List[Dict]:
+        """Get recent users with their referral information"""
+        users = []
+        for user_id, user_data in list(self.data["users"].items())[-limit:]:
+            referred_by = user_data.get("referred_by")
+            referred_by_id = referred_by if referred_by else "Direct join"
+            
+            users.append({
+                "user_id": user_id,
+                "referrals": user_data["referrals"],
+                "referred_by": referred_by_id,
+                "rewarded": user_data["rewarded"]
+            })
+        
+        return list(reversed(users))  # Most recent first
+    
+    def get_top_referrers(self, limit: int = 10) -> List[Dict]:
+        """Get top referrers sorted by referral count"""
+        users_list = []
+        for user_id, user_data in self.data["users"].items():
+            if user_data["referrals"] > 0:
+                users_list.append({
+                    "user_id": user_id,
+                    "referrals": user_data["referrals"],
+                    "rewarded": user_data["rewarded"]
+                })
+        
+        # Sort by referral count descending
+        users_list.sort(key=lambda x: x["referrals"], reverse=True)
+        return users_list[:limit]
+    
+    def get_referral_chain(self, user_id: str) -> List[str]:
+        """Get the referral chain for a specific user"""
+        chain = []
+        current_user = str(user_id)
+        
+        while current_user and current_user in self.data["users"]:
+            chain.append(current_user)
+            referred_by = self.data["users"][current_user].get("referred_by")
+            if referred_by and referred_by != current_user:
+                current_user = referred_by
+            else:
+                break
+                
+        return chain
+    
+    def get_statistics(self) -> Dict:
+        """Get comprehensive statistics"""
+        all_users = self.data["users"]
+        total_users = len(all_users)
+        
+        if total_users == 0:
+            return {
+                "total_users": 0,
+                "rewarded_users": 0,
+                "total_referrals": 0,
+                "success_rate": 0,
+                "avg_referrals": 0,
+                "referred_users": 0,
+                "direct_joins": 0
+            }
+        
+        rewarded_users = sum(1 for user_data in all_users.values() if user_data["rewarded"])
+        total_referrals = sum(user_data["referrals"] for user_data in all_users.values())
+        referred_users = sum(1 for user_data in all_users.values() if user_data.get("referred_by"))
+        direct_joins = total_users - referred_users
+        
+        return {
+            "total_users": total_users,
+            "rewarded_users": rewarded_users,
+            "total_referrals": total_referrals,
+            "success_rate": (rewarded_users / total_users * 100) if total_users > 0 else 0,
+            "avg_referrals": (total_referrals / total_users) if total_users > 0 else 0,
+            "referred_users": referred_users,
+            "direct_joins": direct_joins
+        }
 
 # Global database instance
 db = ReferralDatabase()
