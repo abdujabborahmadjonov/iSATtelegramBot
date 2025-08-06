@@ -11,6 +11,8 @@ A Telegram bot that implements a referral system where users earn rewards by inv
 - **Comprehensive Admin Panel**: Complete admin dashboard with 6 specialized functions
 - **Improved Welcome Messages**: New users are clearly informed when they've been invited by someone vs. joining independently
 - **Real-time Status Updates**: All interactions update dynamically without requiring command re-entry
+- **Mandatory Channel Subscription**: Users must join @isat800 channel before accessing the bot
+- **Dedicated Admin Command**: Added `/admin` command for quick access to admin panel
 
 ### Enhanced Admin Panel Features
 
@@ -30,7 +32,7 @@ Preferred communication style: Simple, everyday language.
 ### Bot Framework
 - **Python Telegram Bot Library**: Uses `python-telegram-bot` for handling Telegram API interactions
 - **Async Handler Pattern**: Implements asynchronous command handlers for responsive bot interactions
-- **Command-based Interface**: Supports commands like `/start`, `/progress`, `/help`, and admin-only `/admin_stats`
+- **Command-based Interface**: Supports commands like `/start`, `/progress`, `/help`, `/admin_stats`, and dedicated `/admin` command
 
 ### Data Storage
 - **JSON File Database**: Simple file-based storage using `referral_data.json` for persistence
@@ -46,9 +48,11 @@ Preferred communication style: Simple, everyday language.
 - **Reward Distribution**: Automatic private channel access upon reaching referral goal
 
 ### Administrative Features
-- **Admin Controls**: Special privileges for designated admin user
+- **Admin Controls**: Special privileges for designated admin user (abduajbbor_ahmadjonov)
 - **Database Management**: Admin can clear entire database via bot command
 - **Statistics Dashboard**: Admin access to referral statistics and user data
+- **Dedicated Admin Command**: `/admin` command provides quick access to admin panel
+- **Channel Subscription Enforcement**: Mandatory subscription to @isat800 channel before bot access
 
 ### Configuration Management
 - **Centralized Config**: All bot settings, messages, and thresholds in single config file

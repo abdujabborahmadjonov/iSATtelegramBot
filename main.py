@@ -5,6 +5,7 @@ from bot_handlers import (
     progress_command,
     help_command,
     admin_stats_command,
+    admin_command,
     button_callback,
     error_handler
 )
@@ -27,6 +28,7 @@ def main():
     application.add_handler(CommandHandler("progress", progress_command))
     application.add_handler(CommandHandler("help", help_command))
     application.add_handler(CommandHandler("admin_stats", admin_stats_command))
+    application.add_handler(CommandHandler("admin", admin_command))
     
     # Add callback query handler for inline buttons
     application.add_handler(CallbackQueryHandler(button_callback))
